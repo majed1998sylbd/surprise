@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>A Little Surprise For You ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --burgundy: #3b0d1b;
+      --midnight: #09070d;
+      --rose-gold: #e5a99c;
+      --champagne: #f5deb3;
+      --soft-pink: #ffd6e0;
+      --text-main: #fff6f8;
+      --text-muted: rgba(255, 232, 238, 0.78);
+      --glass: rgba(15, 7, 13, 0.58);
+      --border-glow: rgba(245, 222, 179, 0.28);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--midnight);
+      color: var(--text-main);
+      font-family: 'Hind Siliguri', sans-serif;
+      user-select: none;
+    }
+
+    .en-font {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      letter-spacing: 0.08em;
+    }
+
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      transition: background 1.2s ease, filter 1.2s ease;
+      z-index: 0;
+    }
+
+    canvas#fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Autoplay Fallback Gate */
+    #autoplayGate {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 40%, rgba(92, 24, 42, 0.92), rgba(9, 7, 13, 0.97));
+      backdrop-filter: blur(10px);
+      text-align: center;
+      padding: 24px;
+    }
+
+    .gate-box {
+      max-width: 420px;
+      padding: 34px 26px;
+      border-radius: 28px;
+      border: 1px solid rgba(245, 222, 179, 0.35);
+      background: rgba(18, 8, 15, 0.76);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: linear-gradient(to bottom, rgba(9, 7, 13, 0.74), transparent);
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--champagne);
+    }
+
+    .progress-bar {
+      width: 96px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, var(--rose-gold), var(--champagne));
+      transition: width 0.5s ease;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-glow);
+      color: var(--champagne);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .icon-btn:hover { background: rgba(229, 169, 156, 0.22); transform: translateY(-1px); }
+
+    .vol-slider {
+      width: 68px;
+      accent-color: var(--champagne);
+      cursor: pointer;
+    }
+
+    /* Slides */
+    .slide {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 76px 20px 88px;
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(0.96);
+      transition: opacity 0.85s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.85s;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: scale(1);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 680px;
+      max-height: calc(100vh - 168px);
+      overflow-y: auto;
+      scrollbar-width: none;
+      background: var(--glass);
+      border: 1px solid var(--border-glow);
+      border-radius: 28px;
+      padding: 32px 26px;
+      text-align: center;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 0 36px rgba(229, 169, 156, 0.08);
+    }
+
+    .card::-webkit-scrollbar { display: none; }
+
+    .eyebrow {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: var(--rose-gold);
+      margin-bottom: 8px;
+    }
+
+    .slide-title {
+      font-size: clamp(24px, 4.5vw, 38px);
+      color: var(--champagne);
+      margin-bottom: 18px;
+      font-weight: 700;
+    }
+
+    .visual-badge {
+      font-size: clamp(44px, 9vw, 68px);
+      line-height: 1.1;
+      margin: 6px auto 18px;
+      filter: drop-shadow(0 0 22px rgba(245, 222, 179, 0.45));
+    }
+
+    .heartbeat { animation: pulseBeat 1.8s infinite ease-in-out; }
+    @keyframes pulseBeat {
+      0%, 100% { transform: scale(1); }
+      35% { transform: scale(1.13); }
+      70% { transform: scale(0.97); }
+    }
+
+    .copy {
+      font-size: clamp(18px, 3.2vw, 24px);
+      line-height: 1.75;
+      color: var(--text-main);
+      white-space: pre-line;
+      margin-bottom: 26px;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 246, 248, 0.35);
+      background: linear-gradient(135deg, #8c2d43, #c97a6b 60%, #e5c285);
+      color: #16070c;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(229, 169, 156, 0.28);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .cta-btn:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 14px 36px rgba(245, 222, 179, 0.42); }
+
+    /* Bottom Nav */
+    .hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 0 16px;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-glow);
+      color: var(--soft-pink);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .nav-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+
+    .tagline {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      text-align: center;
+    }
+
+    /* Slide 10 Special */
+    .grand-heading {
+      font-size: clamp(26px, 5.5vw, 44px);
+      color: var(--champagne);
+      text-shadow: 0 0 26px rgba(245, 222, 179, 0.65);
+      margin-bottom: 14px;
+    }
+
+    .final-letter {
+      text-align: left;
+      font-size: clamp(16px, 2.8vw, 20px);
+      line-height: 1.85;
+      color: var(--text-main);
+      white-space: pre-line;
+      margin: 14px 0 22px;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="bg-layer" id="bgLayer"></div>
+    <canvas id="fxCanvas"></canvas>
+
+    <div id="autoplayGate">
+      <div class="gate-box">
+        <div class="en-font" style="color:#e5a99c;letter-spacing:.2em;font-size:12px;margin-bottom:10px;">A LITTLE SURPRISE FOR YOU</div>
+        <h2 class="en-font" style="color:#f5deb3;font-size:32px;margin-bottom:14px;">Ready for the Magic?</h2>
+        <p style="color:#fff6f8;line-height:1.7;margin-bottom:24px;">শব্দসহ রোমান্টিক অভিজ্ঞতা শুরু করতে নিচে ট্যাপ করুন।</p>
+        <button id="tapToBeginBtn" class="cta-btn" type="button">Tap to Begin ❤️</button>
+      </div>
+    </div>
+
+    <header class="hud-top">
+      <div class="progress-wrap">
+        <span id="counter" class="en-font">01/10</span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="hud-controls">
+        <button class="icon-btn" id="musicBtn" type="button">🔊 Sound ON</button>
+        <input class="vol-slider" id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Volume" />
+        <button class="icon-btn" id="fsBtn" type="button">⛶ Fullscreen</button>
+      </div>
+    </header>
+
+    <main id="slidesContainer"></main>
+
+    <footer class="hud-bottom">
+      <button class="nav-btn" id="prevBtn" type="button">← Back</button>
+      <span class="tagline en-font">10 Slides • 10 Clicks • One Special Person • One Beautiful Confession</span>
+      <button class="nav-btn" id="nextBtn" type="button">Next →</button>
+    </footer>
+  </div>
+
+  <script>
+    const AUDIO_ASSET_URL = "./assets/romantic-piano.mp3";
+
+    const SLIDES = [
+      {
+        num: "SLIDE 01",
+        title: "SOMETHING SPECIAL",
+        theme: "Mystery Begins",
+        bg: "radial-gradient(circle at 50% 35%, #4a1425 0%, #190912 52%, #07050a 100%)",
+        icon: "✉️",
+        text: "আজকের রাতটা অন্য রাতের মতো নয়…\nতোমার জন্য কিছু একটা অপেক্ষা করছে।\nকিন্তু কী, সেটা এখনই বলা যাবে না!",
+        cta: "ARE YOU READY?",
+        effect: "typewriter",
+        particleMode: "sparkles"
+      },
+      {
+        num: "SLIDE 02",
+        title: "A SECRET MESSAGE",
+        theme: "A Mysterious Letter",
+        bg: "radial-gradient(circle at 50% 60%, #5c1c24 0%, #240c12 55%, #09060a 100%)",
+        icon: "🕯️🌹",
+        text: "কিছু কিছু মানুষ জীবনে আসে, তারপর জীবনের সংজ্ঞাটাই বদলে দেয়।\nতুমি কি জানো, এমন একজন মানুষ আমার জীবনে আছে?",
+        cta: "TELL ME MORE…",
+        effect: "typewriter",
+        particleMode: "petals"
+      },
+      {
+        num: "SLIDE 03",
+        title: "GUESS WHO?",
+        theme: "Curiosity & Suspense",
+        bg: "radial-gradient(circle at 50% 25%, #1d274a 0%, #140c1d 55%, #07060c 100%)",
+        icon: "🌌",
+        text: "একজন মানুষ আছে…\nযার হাসি আমার মন ভালো করে দেয়।\nযার অভিমানও আমার কাছে ভীষণ প্রিয়।\nবলো তো, সে কে?",
+        cta: "I HAVE A GUESS",
+        effect: "fade",
+        particleMode: "stars"
+      },
+      {
+        num: "SLIDE 04",
+        title: "YOU ARE THE ANSWER",
+        theme: "First Emotional Reveal",
+        bg: "radial-gradient(circle at 50% 45%, #2b1d4e 0%, #111633 55%, #070812 100%)",
+        icon: "💛",
+        heartbeat: true,
+        text: "হ্যাঁ, ঠিক ধরেছো!\nসেই মানুষটি তুমি।\nহয়তো প্রতিদিন বলা হয় না, কিন্তু তুমি আমার কাছে কতটা বিশেষ, তা ভাষায় প্রকাশ করা কঠিন।",
+        cta: "ONE MORE SECRET",
+        effect: "fade",
+        particleMode: "hearts"
+      },
+      {
+        num: "SLIDE 05",
+        title: "A BEAUTIFUL COINCIDENCE",
+        theme: "Two Special Occasions",
+        bg: "radial-gradient(circle at 50% 35%, #592629 0%, #271018 58%, #0b070c 100%)",
+        icon: "🗓️✨",
+        text: "ভাবতে পারো?\nপৃথিবীর কাছে এটি শুধু একটি তারিখ।\nঅথচ আমার কাছে এই দিনটি দুটি কারণে অসাধারণ।\nএকটি নতুন বছরের আগমন, আর অন্যটি তোমার পৃথিবীতে আসা।",
+        cta: "WHY IS TODAY SPECIAL?",
+        effect: "fade",
+        particleMode: "sparkles"
+      },
+      {
+        num: "SLIDE 06",
+        title: "TWO CELEBRATIONS, ONE PERSON",
+        theme: "Birthday & New Year",
+        bg: "radial-gradient(circle at 50% 30%, #6b2439 0%, #250f24 58%, #09060d 100%)",
+        icon: "🎂🎆",
+        text: "একদিকে তোমার জন্মদিন…\nঅন্যদিকে নতুন বছরের শুরু।\nক্যালেন্ডার বদলাচ্ছে, কিন্তু আজ আমার সবচেয়ে বড় চাওয়া—তোমার মুখের হাসিটা যেন কখনো না বদলায়।",
+        cta: "THERE IS MORE…",
+        effect: "fade",
+        particleMode: "fireworks"
+      },
+      {
+        num: "SLIDE 07",
+        title: "MY UNSPOKEN WISH",
+        theme: "Deep Emotional Connection",
+        bg: "radial-gradient(circle at 50% 40%, #263159 0%, #2c1326 60%, #09070d 100%)",
+        icon: "🌙🤝",
+        text: "নতুন বছরের কাছে আমার খুব বেশি চাওয়া নেই।\nতোমার স্বপ্নগুলো পূরণ হোক, তুমি ভালো থাকো।\nআর জীবনের প্রতিটি নতুন গল্পে, তোমার পাশে থাকার সুযোগটা যেন আমার থাকে।",
+        cta: "ALMOST THERE…",
+        effect: "fade",
+        particleMode: "stars"
+      },
+      {
+        num: "SLIDE 08",
+        title: "A PROMISE",
+        theme: "Love & Commitment",
+        bg: "radial-gradient(circle at 50% 50%, #5e2a28 0%, #281016 58%, #090609 100%)",
+        icon: "🫶✨",
+        heartbeat: true,
+        text: "আমি জানি না ভবিষ্যৎ আমাদের জন্য কী লিখে রেখেছে।\nতবে এটুকু জানি, তোমার হাসির দিনে যেমন পাশে থাকতে চাই, তেমনি মন খারাপের দিনেও তোমার নির্ভরতার মানুষ হতে চাই।",
+        cta: "THE FINAL SURPRISE",
+        effect: "fade",
+        particleMode: "hearts"
+      },
+      {
+        num: "SLIDE 09",
+        title: "BEFORE I SAY IT…",
+        theme: "Final Suspense",
+        bg: "radial-gradient(circle at 50% 45%, #73162b 0%, #290913 55%, #070407 100%)",
+        icon: "🎁",
+        heartbeat: true,
+        text: "আর মাত্র এক ধাপ বাকি!\nএতক্ষণ ধরে যে কথাগুলো বলতে চেয়েছি, সেগুলো আজ তোমার জন্যই।\nপ্রস্তুত তো?\nকারণ, শেষের কথাগুলো শুধু তোমার জন্য…",
+        cta: "OPEN YOUR HEART ❤️",
+        effect: "fade",
+        particleMode: "sparkles"
+      },
+      {
+        num: "SLIDE 10",
+        title: "THE GRAND REVEAL",
+        theme: "Ultimate Romantic Surprise",
+        bg: "radial-gradient(circle at 50% 35%, #7a1c38 0%, #330d22 52%, #09050c 100%)",
+        icon: "🎂🌹💖",
+        heartbeat: true,
+        isFinal: true,
+        heading: "HAPPY BIRTHDAY, MY LOVE ❤️",
+        letter:
+          "শুভ জন্মদিন, আমার প্রিয়তমা। ❤️\n\n" +
+          "নতুন বছরের প্রতিটি মুহূর্ত তোমার জীবনে বয়ে আনুক অনাবিল আনন্দ, সাফল্য আর ভালোবাসা।\n" +
+          "তোমার জীবনের প্রতিটি সকাল হোক আশার, প্রতিটি বিকেল হোক প্রশান্তির, আর প্রতিটি রাত হোক সুন্দর স্বপ্নে ভরা।\n\n" +
+          "আমি চাই, তোমার জীবনের গল্পে আমার উপস্থিতি শুধু আজকের জন্য নয়, আগামী প্রতিটি বছরের জন্যও থাকুক।\n\n" +
+          "নতুন বছর, নতুন স্বপ্ন, নতুন সম্ভাবনা…\n" +
+          "কিন্তু আমার সবচেয়ে প্রিয় মানুষটি সেই একই তুমি।\n\n" +
+          "Happy Birthday & Happy New Year, My Love! ❤️\n\n" +
+          "ইতি,\nতোমার ভালোবাসার মানুষ।",
+        cta: "REPLAY FROM START ↻",
+        particleMode: "grand"
+      }
+    ];
+
+    const slidesContainer = document.getElementById("slidesContainer");
+    const bgLayer = document.getElementById("bgLayer");
+    const counterEl = document.getElementById("counter");
+    const progressFill = document.getElementById("progressFill");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    let currentIndex = 0;
+    let typewriterTimer = null;
+
+    const audioEngine = (() => {
+      const htmlAudio = new Audio(AUDIO_ASSET_URL);
+      htmlAudio.loop = true;
+      htmlAudio.preload = "auto";
+
+      let ctx = null, masterGain = null, finaleGain = null, timer = null;
+      let step = 0, isPlaying = false, isMuted = false, usingFile = false, finale = false;
+
+      const chordNotes = [261.63, 329.63, 392.00, 493.88, 220.00, 261.63, 329.63, 392.00];
+      const finaleHarmony = [523.25, 659.25, 783.99, 987.77];
+
+      function getSliderVolume() {
+        return Number(document.getElementById("volumeSlider").value || 0.45);
+      }
+
+      function applyVolume() {
+        const target = isMuted ? 0 : getSliderVolume();
+        htmlAudio.volume = Math.min(1, finale && !isMuted ? target * 1.15 : target);
+        if (masterGain && ctx) {
+          masterGain.gain.setTargetAtTime(target * 0.55, ctx.currentTime, 0.08);
+        }
+        if (finaleGain && ctx) {
+          finaleGain.gain.setTargetAtTime(finale && !isMuted ? target * 0.22 : 0.0001, ctx.currentTime, 0.35);
+        }
+      }
+
+      function playPianoNote(freq, duration = 1.8, gainNode = masterGain, peak = 0.13) {
+        if (!ctx || !gainNode) return;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const now = ctx.currentTime;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(peak, now + 0.09);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(g);
+        g.connect(gainNode);
+        osc.start(now);
+        osc.stop(now + duration + 0.06);
+      }
+
+      function startSynthLoop() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!ctx) {
+          ctx = new AudioCtx();
+          masterGain = ctx.createGain();
+          finaleGain = ctx.createGain();
+          masterGain.connect(ctx.destination);
+          finaleGain.connect(ctx.destination);
+        }
+        if (ctx.state === "suspended") ctx.resume();
+        applyVolume();
+
+        if (timer) return;
+        timer = setInterval(() => {
+          if (!isPlaying || usingFile) return;
+          playPianoNote(chordNotes[step % chordNotes.length], finale ? 2.1 : 1.75, masterGain, 0.12);
+          if (finale && step % 2 === 0) {
+            playPianoNote(finaleHarmony[(step / 2) % finaleHarmony.length], 2.6, finaleGain, 0.08);
+          }
+          step++;
+        }, 660);
+      }
+
+      function syncUi() {
+        const btn = document.getElementById("musicBtn");
+        btn.textContent = !isPlaying || isMuted ? "🔇 Muted" : "🔊 Sound ON";
+      }
+
+      async function tryStart(userInitiated = false) {
+        try {
+          htmlAudio.volume = getSliderVolume();
+          await htmlAudio.play();
+          usingFile = true;
+          isPlaying = true;
+          isMuted = false;
+          syncUi();
+          return true;
+        } catch (_) {
+          usingFile = false;
+          try {
+            startSynthLoop();
+            if (ctx && ctx.state === "running") {
+              isPlaying = true;
+              isMuted = false;
+              syncUi();
+              return true;
+            }
+            if (userInitiated) {
+              isPlaying = true;
+              isMuted = false;
+              syncUi();
+              return true;
+            }
+          } catch (__) {}
+        }
+        return false;
+      }
+
+      return {
+        async bootAutoplay() {
+          const ok = await tryStart(false);
+          const gate = document.getElementById("autoplayGate");
+          if (!ok) gate.style.display = "flex";
+        },
+        async unlockFromGate() {
+          document.getElementById("autoplayGate").style.display = "none";
+          await tryStart(true);
+          if (ctx && ctx.state === "suspended") await ctx.resume();
+          applyVolume();
+        },
+        toggleMute() {
+          if (!isPlaying) {
+            this.unlockFromGate();
+            return;
+          }
+          isMuted = !isMuted;
+          htmlAudio.muted = isMuted;
+          applyVolume();
+          syncUi();
+        },
+        setVolume(v) {
+          document.getElementById("volumeSlider").value = v;
+          if (v > 0 && isMuted) {
+            isMuted = false;
+            htmlAudio.muted = false;
+          }
+          applyVolume();
+          syncUi();
+        },
+        setFinaleMode(flag) {
+          finale = flag;
+          applyVolume();
+        }
+      };
+    })();
+
+    SLIDES.forEach((s, idx) => {
+      const section = document.createElement("section");
+      section.className = "slide" + (idx === 0 ? " active" : "");
+      section.dataset.index = idx;
+
+      if (s.isFinal) {
+        section.innerHTML = `
+          <div class="card" data-stop-click="true">
+            <div class="eyebrow en-font">${s.num} • ${s.theme}</div>
+            <h1 class="grand-heading en-font">${s.heading}</h1>
+            <div class="visual-badge ${s.heartbeat ? "heartbeat" : ""}">${s.icon}</div>
+            <div class="final-letter" id="finalLetter"></div>
+            <button class="cta-btn" id="replayBtn" type="button">${s.cta}</button>
+          </div>
+        `;
+      } else {
+        section.innerHTML = `
+          <div class="card" data-stop-click="true">
+            <div class="eyebrow en-font">${s.num} • ${s.theme}</div>
+            <h2 class="slide-title en-font">${s.title}</h2>
+            <div class="visual-badge ${s.heartbeat ? "heartbeat" : ""}">${s.icon}</div>
+            <p class="copy" id="copy-${idx}"></p>
+            <button class="cta-btn next-trigger" type="button">${s.cta}</button>
+          </div>
+        `;
+      }
+
+      section.addEventListener("click", (e) => {
+        if (e.target.closest("#replayBtn")) {
+          goToSlide(0);
+          return;
+        }
+        if (e.target.closest(".next-trigger") || !e.target.closest("[data-stop-click]")) {
+          if (currentIndex < SLIDES.length - 1) goToSlide(currentIndex + 1);
+        }
+      });
+
+      slidesContainer.appendChild(section);
+    });
+
+    function runTextAnimation(idx) {
+      clearInterval(typewriterTimer);
+      const s = SLIDES[idx];
+
+      if (s.isFinal) {
+        const el = document.getElementById("finalLetter");
+        el.textContent = "";
+        let i = 0;
+        typewriterTimer = setInterval(() => {
+          el.textContent += s.letter.charAt(i);
+          i++;
+          if (i >= s.letter.length) clearInterval(typewriterTimer);
+        }, 28);
+        return;
+      }
+
+      const el = document.getElementById(`copy-${idx}`);
+      if (s.effect === "typewriter") {
+        el.textContent = "";
+        let i = 0;
+        typewriterTimer = setInterval(() => {
+          el.textContent += s.text.charAt(i);
+          i++;
+          if (i >= s.text.length) clearInterval(typewriterTimer);
+        }, 38);
+      } else {
+        el.textContent = s.text;
+      }
+    }
+
+    function goToSlide(idx) {
+      currentIndex = Math.max(0, Math.min(SLIDES.length - 1, idx));
+      document.querySelectorAll(".slide").forEach((el, i) => {
+        el.classList.toggle("active", i === currentIndex);
+      });
+
+      const s = SLIDES[currentIndex];
+      bgLayer.style.background = s.bg;
+      counterEl.textContent = `${String(currentIndex + 1).padStart(2, "0")}/10`;
+      progressFill.style.width = `${((currentIndex + 1) / 10) * 100}%`;
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === SLIDES.length - 1;
+
+      runTextAnimation(currentIndex);
+      audioEngine.setFinaleMode(Boolean(s.isFinal));
+      if (s.particleMode === "fireworks" || s.particleMode === "grand") {
+        spawnBurst(window.innerWidth * 0.5, window.innerHeight * 0.35, 36);
+      }
+    }
+
+    prevBtn.addEventListener("click", () => goToSlide(currentIndex - 1));
+    nextBtn.addEventListener("click", () => goToSlide(currentIndex + 1));
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
+        if (currentIndex < SLIDES.length - 1) goToSlide(currentIndex + 1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (currentIndex > 0) goToSlide(currentIndex - 1);
+      }
+    });
+
+    const fsBtn = document.getElementById("fsBtn");
+    fsBtn.addEventListener("click", async () => {
+      try {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      } catch (_) {}
+    });
+
+    document.getElementById("tapToBeginBtn").addEventListener("click", async () => {
+      await audioEngine.unlockFromGate();
+      goToSlide(0);
+    });
+    document.getElementById("musicBtn").addEventListener("click", () => audioEngine.toggleMute());
+    document.getElementById("volumeSlider").addEventListener("input", (e) => audioEngine.setVolume(Number(e.target.value)));
+
+    const canvas = document.getElementById("fxCanvas");
+    const c = canvas.getContext("2d");
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function spawnBurst(x, y, count = 24) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count;
+        const speed = 1.5 + Math.random() * 4.2;
+        particles.push({
+          type: "spark",
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          color: i % 2 === 0 ? "#f5deb3" : "#ff9eb5",
+          size: 2 + Math.random() * 2.5
+        });
+      }
+    }
+
+    function seedAmbient() {
+      particles = [];
+      for (let i = 0; i < 42; i++) {
+        particles.push({
+          type: i % 3 === 0 ? "petal" : i % 3 === 1 ? "heart" : "star",
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          vx: (Math.random() - 0.5) * 0.6,
+          vy: 0.4 + Math.random() * 1.1,
+          size: 8 + Math.random() * 10,
+          alpha: 0.35 + Math.random() * 0.55
+        });
+      }
+    }
+    seedAmbient();
+
+    function loopFx() {
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      const mode = SLIDES[currentIndex].particleMode;
+
+      if ((mode === "fireworks" || mode === "grand") && Math.random() < 0.035) {
+        spawnBurst(
+          Math.random() * canvas.width * 0.8 + canvas.width * 0.1,
+          Math.random() * canvas.height * 0.45 + 40,
+          20
+        );
+      }
+
+      particles.forEach((p, idx) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.type === "spark") {
+          p.vy += 0.04;
+          p.alpha -= 0.018;
+          c.globalAlpha = Math.max(0, p.alpha);
+          c.fillStyle = p.color;
+          c.beginPath();
+          c.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          c.fill();
+          if (p.alpha <= 0) particles.splice(idx, 1);
+        } else {
+          c.globalAlpha = p.alpha;
+          c.font = `${p.size}px serif`;
+          const glyph = p.type === "petal" ? "🌹" : p.type === "heart" ? "💗" : "✦";
+          c.fillStyle = "#f5deb3";
+          c.fillText(glyph, p.x, p.y);
+          if (p.y > canvas.height + 24) {
+            p.y = -20;
+            p.x = Math.random() * canvas.width;
+          }
+        }
+      });
+      c.globalAlpha = 1;
+      requestAnimationFrame(loopFx);
+    }
+    loopFx();
+
+    window.addEventListener("DOMContentLoaded", () => {
+      goToSlide(0);
+      audioEngine.bootAutoplay();
+    });
+  </script>
+</body>
+</html>
